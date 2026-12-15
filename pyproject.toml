@@ -2,7 +2,9 @@
 name = "textura-dictionary"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "boto3>=1.45.0",
+]
 
 [dependency-groups]
 dev = [
