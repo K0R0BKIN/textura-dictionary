@@ -8,11 +8,12 @@ from itertools import groupby
 from operator import itemgetter
 
 import boto3
+from botocore.config import Config
 from tqdm import tqdm
 
 from .wiktionary import normalize
 
-MAX_WORKERS = 10
+MAX_WORKERS = 256
 
 
 def _objects_from_entries(
@@ -73,6 +74,7 @@ def main() -> None:
         "s3",
         region_name=os.environ["AWS_REGION"],
         endpoint_url=os.environ["AWS_ENDPOINT_URL_S3"],
+        config=Config(max_pool_connections=MAX_WORKERS),
     )
 
     uri = "file:data/interim/wiktionary.sqlite?mode=ro"
