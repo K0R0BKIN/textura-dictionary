@@ -1,17 +1,23 @@
 import json
 import os
 import sqlite3
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from itertools import groupby
 from operator import itemgetter
 
 import boto3
+from tqdm import tqdm
 
 from .wiktionary import normalize
 
+MAX_WORKERS = 10
 
-def publish(conn: sqlite3.Connection, client) -> None:
-    """Upload one JSON array of normalized entries per exact spelling."""
+
+def _objects_from_entries(
+    conn: sqlite3.Connection,
+) -> Iterator[tuple[str, bytes]]:
     rows = conn.execute(
         "SELECT word, data FROM entries ORDER BY word, rowid"
     )
@@ -22,16 +28,44 @@ def publish(conn: sqlite3.Connection, client) -> None:
         for entry in entries:
             normalize(entry)
 
+        body = json.dumps(
+            entries, ensure_ascii=False, separators=(",", ":")
+        ).encode()
+
+        yield f"{word}.json", body
+
+
+def publish(conn: sqlite3.Connection, client) -> None:
+    """Upload one JSON array of normalized entries per exact spelling."""
+
+    def upload(obj: tuple[str, bytes]) -> None:
+        key, body = obj
         client.put_object(
             Bucket="wiktionary",
-            Key=f"{word}.json",
-            Body=json.dumps(
-                entries,
-                ensure_ascii=False,
-                separators=(",", ":"),
-            ).encode(),
+            Key=key,
+            Body=body,
             ContentType="application/json",
         )
+
+    total = conn.execute(
+        "SELECT COUNT(DISTINCT word) FROM entries"
+    ).fetchone()[0]
+
+    with (
+        ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor,
+        tqdm(
+            total=total,
+            desc="Publishing",
+            unit="obj",
+            disable=None,
+        ) as progress,
+    ):
+        results = executor.map(
+            upload, _objects_from_entries(conn), buffersize=2 * MAX_WORKERS
+        )
+
+        for _ in results:
+            progress.update()
 
 
 def main() -> None:
