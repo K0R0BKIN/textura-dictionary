@@ -2,6 +2,13 @@ from dataclasses import dataclass
 
 
 @dataclass
+class Word:
+    id: int
+    word: str
+    language: str
+
+
+@dataclass
 class Entry:
     headword: str
 
