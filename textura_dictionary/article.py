@@ -2,6 +2,12 @@ from dataclasses import dataclass
 
 
 @dataclass
-class Article:
+class Entry:
     headword: str
-    language: str = "en"
+
+
+@dataclass
+class Article:
+    word: str
+    language: str
+    entries: list[Entry]
