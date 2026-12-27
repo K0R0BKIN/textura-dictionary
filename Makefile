@@ -1,6 +1,6 @@
 .DELETE_ON_ERROR:
 
-.PHONY: wiktionary publish
+.PHONY: wiktionary publish migrate
 
 wiktionary: data/interim/wiktionary.sqlite
 
@@ -12,3 +12,6 @@ data/interim/wiktionary.sqlite: data/raw/raw-wiktextract-data.jsonl.gz scripts/i
 
 publish:
 	uv run --env-file .env.local python -m textura_dictionary.publish
+
+migrate:
+	dbmate --env-file .env.local --no-dump-schema migrate
