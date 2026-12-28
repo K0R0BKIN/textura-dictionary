@@ -4,7 +4,7 @@ import psycopg
 from psycopg.rows import class_row
 from psycopg.types.json import Jsonb
 
-from .models import Article, Word
+from .models import Article, Entry, Word
 
 
 def find_word(
@@ -16,6 +16,30 @@ def find_word(
             (word, language),
         )
         return cur.fetchone()
+
+
+def find_article(
+    conn: psycopg.Connection, word: str, language: str
+) -> Article | None:
+    row = conn.execute(
+        """
+        SELECT w.word, w.language, a.data
+        FROM words AS w
+        JOIN articles AS a ON a.word_id = w.id
+        WHERE w.word = %s AND w.language = %s
+        """,
+        (word, language),
+    ).fetchone()
+
+    if row is None:
+        return None
+
+    word, language, data = row
+    return Article(
+        word=word,
+        language=language,
+        entries=[Entry(**entry) for entry in data["entries"]],
+    )
 
 
 def save_article(
