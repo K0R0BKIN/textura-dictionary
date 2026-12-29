@@ -1,8 +1,6 @@
-import os
-
 import click
-import psycopg
 
+from . import db
 from .generate import generate_article
 from .queries import find_word, save_article
 
@@ -20,11 +18,12 @@ def generate(word: str, language: str) -> None:
 
     Overwrite the existing article if one exists.
     """
-    database_url = os.getenv("DATABASE_URL")
-    if not database_url:
-        raise click.ClickException("DATABASE_URL is not set.")
+    try:
+        conn = db.connect()
+    except db.DatabaseConfigError as exc:
+        raise click.ClickException(str(exc)) from exc
 
-    with psycopg.connect(database_url, autocommit=True) as conn:
+    with conn:
         target = find_word(conn, word, language)
         if target is None:
             raise click.ClickException(f"Word not found: {word}")
