@@ -23,6 +23,9 @@ module-root = ""
 [tool.fastapi]
 entrypoint = "textura_dictionary.api:app"
 
+[tool.vercel]
+entrypoint = "textura_dictionary.api:app"
+
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
