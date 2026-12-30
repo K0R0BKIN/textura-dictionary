@@ -4,8 +4,27 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "boto3>=1.45.0",
+    "click>=8.5.1",
+    "fastapi[standard]>=0.170.2",
+    "psycopg[binary]>=3.3.11",
     "tqdm>=4.70.2",
 ]
+
+[project.scripts]
+textura = "textura_dictionary.cli:cli"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.fastapi]
+entrypoint = "textura_dictionary.api:app"
+
+[tool.vercel]
+entrypoint = "textura_dictionary.api:app"
 
 [dependency-groups]
 dev = [
